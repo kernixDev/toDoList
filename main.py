@@ -53,6 +53,10 @@ except FileNotFoundError:
         f.write("[\n]")
     load()
 
+def hover(button):
+    color = "#8B7CF6" if button.rect.collidepoint(pygame.mouse.get_pos()) else "#222533"
+    button.draw(screen, color)
+
 offsetx = 90
 offsety = 10
 viewTaskButtons = []
@@ -92,18 +96,22 @@ while running:
                 if addTaskButton.rect.collidepoint(event.pos):
                     tab = "addTask"
 
+                elif viewTasksButton.rect.collidepoint(event.pos):
+                    tab = "viewTasks"
+
+                elif viewHistoryButton.rect.collidepoint(event.pos):
+                    tab = "history"
+
 
     screen.fill("#171923")
     clock.tick(30)
 
     for button in switchTabButtons:
-        color = "#8B7CF6" if button.rect.collidepoint(pygame.mouse.get_pos()) else "#222533"
-        button.draw(screen, color)
+        hover(button)
 
     if tab == "viewTasks":
         for button in viewTaskButtons:
-            color = "#8B7CF6" if button.rect.collidepoint(pygame.mouse.get_pos()) else "#222533"
-            button.draw(screen, color)
+            hover(button)
 
     elif tab == "addTask":
         ...
