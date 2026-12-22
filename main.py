@@ -59,7 +59,7 @@ def hover(button):
 
 offsetx = 90
 offsety = 10
-viewTaskButtons = []
+viewTaskButtons = {}
 for task in data:
     if task['category'] != "":
         category = f"#{task['category']}"
@@ -69,11 +69,11 @@ for task in data:
     if task['dueDate'] != "":
         due_date = datetime.strptime(task['dueDate'], "%Y/%m/%d").date()
         if due_date > datetime.now().date() and not task['completed']:
-            viewTaskButtons.append(Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"]))
+            viewTaskButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"])
             offsety += 75 + 5
     else:
         if not task['completed']:
-            viewTaskButtons.append(Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"]))
+            viewTaskButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"])
             offsety += 75 + 5
 
 screen = pygame.display.set_mode((720, 400))
@@ -110,7 +110,7 @@ while running:
         hover(button)
 
     if tab == "viewTasks":
-        for button in viewTaskButtons:
+        for button in viewTaskButtons.values():
             hover(button)
 
     elif tab == "addTask":
