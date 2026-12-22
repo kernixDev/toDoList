@@ -48,19 +48,26 @@ scrollSpeed = 30
 tab = "viewTasks"
 
 def load():
-    global data
+    """
+    Loads and returns the json content of tasks.json
+    """
     with open('tasks.json', 'r') as f:
         data = json.load(f)
 
+    return data
+
 try:
-    load()
+    data = load()
 
 except FileNotFoundError:
     with open('tasks.json', 'w') as f:
         f.write("[\n]")
-    load()
+    data = load()
 
 def hover(button, scrollOffset=0):
+    """
+    Changes rectangle color upon hovering
+    """
     rect = button.rect.move(0, -scrollOffset)
 
     color = "#8B7CF6" if rect.collidepoint(pygame.mouse.get_pos()) else "#222533"
