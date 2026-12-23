@@ -116,7 +116,7 @@ def resetText():
         button.alpha = 128
 
 def saveTask(text: dict):
-    global offsety
+    global offsety, historyOffsety
     global tab 
 
     try:
@@ -148,8 +148,19 @@ def saveTask(text: dict):
 
         load()
 
-        viewTaskButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"], task["description"])
-        offsety += 75 + 5
+        if task['dueDate'] != "":
+            try:
+                due_date = datetime.strptime(task['dueDate'], "%Y/%m/%d").date()
+                if due_date <= datetime.now().date():
+                    historyButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"], task["description"], overdue=True)
+                    historyOffsety += 75 + 5
+            
+            except:
+                viewTaskButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"], task["description"])
+                offsety += 75 + 5
+        else:
+            viewTaskButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"], task["description"])
+            offsety += 75 + 5
 
         resetText()
 
