@@ -127,7 +127,7 @@ def saveTask(text: dict):
     
     try:
         task = {
-            "id": len(data) + 1,
+            "id": max([task["id"] for task in data], default=0) + 1,
             "name": text[1],
             "category": text.get(2, ""),
             "dueDate": _dueDate,
