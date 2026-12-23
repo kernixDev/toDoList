@@ -3,7 +3,7 @@ import json
 from datetime import datetime
 
 class Button:
-    def __init__(self, x, y, w, h, text=None, category=None, dueDate=None, priority=0, center=True, size=20):
+    def __init__(self, x, y, w, h, text=None, category=None, dueDate=None, priority=0, description=None, center=True, size=20):
         self.x = x
         self.y = y
         self.w = w
@@ -16,14 +16,24 @@ class Button:
         self.priority = priority
         self.center = center
         self.alpha = 128
+        self.description = description
 
     def draw(self, screen, color="#222533", scrollOffset=0):
         rect = self.rect.move(0, -scrollOffset)
         pygame.draw.rect(screen, color, rect)
+        desc = False
 
-        color = "#EFBF04" if self.priority else "#E5E7EB"
+        textColor = "#EFBF04" if self.priority else "#E5E7EB"
+        if self in viewTaskButtons.values() or self in historyButtons.values():
+            if color == "#8B7CF6":
+                if self.description != "":
+                    text = self.description
+                    desc = True
 
-        text_surface = self.font.render(self.text, True, color)
+        if not desc:
+            text = self.text
+
+        text_surface = self.font.render(text, True, textColor)
         if self.center:
             text_rect = text_surface.get_rect(center=rect.center)
         else:
@@ -107,7 +117,8 @@ def saveTask(text: dict):
     global tab 
 
     try:
-        _dueDate = datetime.strptime(string, "%Y/%m/%d")
+        datetime.strptime(text[3], "%Y/%m/%d")
+        _dueDate = text[3]
     except:
         _dueDate = ""
     
@@ -134,7 +145,7 @@ def saveTask(text: dict):
 
         load()
 
-        viewTaskButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"])
+        viewTaskButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"], task["description"])
         offsety += 75 + 5
 
         resetText()
@@ -144,30 +155,40 @@ def saveTask(text: dict):
 
     tab = "viewTasks"
 
-offsetx = 90
-offsety = 10
-historyOffsety = 10
 viewTaskButtons = {}
 historyButtons = {}
 
-for task in data:
-    if task['category'] != "":
-        category = f"#{task['category']}"
-    else:
-        category = task['category']
+def resetButtons():
+    global offsetx, offsety, historyOffsety, viewTaskButtons, historyButtons
+    offsetx = 90
+    offsety = 10
+    historyOffsety = 10
+    viewTaskButtons.clear()
+    historyButtons.clear()
 
-    if task['dueDate'] != "":
-        due_date = datetime.strptime(task['dueDate'], "%Y/%m/%d").date()
-        if due_date > datetime.now().date() and not task['completed']:
-            viewTaskButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"])
-            offsety += 75 + 5
-    else:
-        if not task['completed']:
-            viewTaskButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"])
-            offsety += 75 + 5
-    if task["completed"]:
-        historyButtons[task["id"]] = Button(offsetx, historyOffsety, 620, 75, task["name"], category, task["dueDate"], task["priority"])
-        historyOffsety += 75 + 5
+def loadButtons():
+    global offsetx, offsety, historyOffsety, viewTaskButtons, historyButtons
+    for task in data:
+        if task['category'] != "":
+            category = f"#{task['category']}"
+        else:
+            category = task['category']
+
+        if task['dueDate'] != "":
+            due_date = datetime.strptime(task['dueDate'], "%Y/%m/%d").date()
+            if due_date > datetime.now().date() and not task['completed']:
+                viewTaskButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"], task["description"])
+                offsety += 75 + 5
+        else:
+            if not task['completed']:
+                viewTaskButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"], task["description"])
+                offsety += 75 + 5
+        if task["completed"]:
+            historyButtons[task["id"]] = Button(offsetx, historyOffsety, 620, 75, task["name"], category, task["dueDate"], task["priority"], task["description"])
+            historyOffsety += 75 + 5
+
+resetButtons()
+loadButtons()
 
 screen = pygame.display.set_mode((720, 400))
 clock = pygame.time.Clock()
@@ -236,6 +257,40 @@ while running:
 
                     elif saveTaskButton.rect.collidepoint(event.pos):
                         saveTask(text)
+
+                elif tab == "viewTasks":
+                    for task_id, button in viewTaskButtons.items():
+                        rect = button.rect.move(0, -scrollOffset)
+
+                        if rect.collidepoint(event.pos):
+                            for task in data:
+                                if task["id"] == task_id:
+                                    task["completed"] = 1
+                                    break
+
+                            with open("tasks.json", "w") as f:
+                                json.dump(data, f, indent=4)
+
+                            resetButtons()
+                            loadButtons()
+                            break
+
+                elif tab == "history":
+                    for task_id, button in historyButtons.items():
+                        rect = button.rect.move(0, -scrollOffset)
+
+                        if rect.collidepoint(event.pos):
+                            for task in data:
+                                if task["id"] == task_id:
+                                    task["completed"] = 0
+                                    break
+
+                            with open("tasks.json", "w") as f:
+                                json.dump(data, f, indent=4)
+
+                            resetButtons()
+                            loadButtons()
+                            break
 
         if event.type == pygame.KEYDOWN:
             if tab == "addTask":
