@@ -76,8 +76,73 @@ def hover(button, scrollOffset=0):
     """
     rect = button.rect.move(0, -scrollOffset)
 
-    color = "#8B7CF6" if rect.collidepoint(pygame.mouse.get_pos()) else "#222533"
+    if button == priorityButton:
+        color = "#00AA00" if isPriority else "#AA0000" 
+    else:
+        color = "#8B7CF6" if rect.collidepoint(pygame.mouse.get_pos()) else "#222533"
+
     button.draw(screen, color, scrollOffset)
+
+def resetText():
+    """
+    Resets the text dictionary
+    """
+    global text, isPriority, category
+
+    text = {}
+
+    taskNameButton.text = "Name"
+    categoryButton.text = "Category"
+    dueDateButton.text = "Due Date (YYYY/MM/DD)"
+    descriptionButton.text = "Description"
+    isPriority = False
+    category = ""
+
+
+    for button in addTaskButtons[:4]:
+        button.alpha = 128
+
+def saveTask(text: dict):
+    global offsety
+    global tab 
+
+    try:
+        _dueDate = datetime.strptime(string, "%Y/%m/%d")
+    except:
+        _dueDate = ""
+    
+    try:
+        task = {
+            "id": len(data) + 1,
+            "name": text[1],
+            "category": text.get(2, ""),
+            "dueDate": _dueDate,
+            "description": text.get(4, ""),
+            "priority": isPriority,
+            "completed": 0
+        }
+
+        data.append(task)
+
+        with open('tasks.json', 'w') as f:
+            json.dump(data, f, indent=4)
+
+        if task['category'] != "":
+            category = f"#{task['category']}"
+        else:
+            category = ""
+
+        load()
+
+        viewTaskButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"])
+        offsety += 75 + 5
+
+        resetText()
+
+    except:
+        pass
+
+    tab = "viewTasks"
 
 offsetx = 90
 offsety = 10
@@ -101,8 +166,8 @@ for task in data:
             viewTaskButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"])
             offsety += 75 + 5
     if task["completed"]:
-            historyButtons[task["id"]] = Button(offsetx, historyOffsety, 620, 75, task["name"], category, task["dueDate"], task["priority"])
-            historyOffsety += 75 + 5
+        historyButtons[task["id"]] = Button(offsetx, historyOffsety, 620, 75, task["name"], category, task["dueDate"], task["priority"])
+        historyOffsety += 75 + 5
 
 screen = pygame.display.set_mode((720, 400))
 clock = pygame.time.Clock()
@@ -121,11 +186,18 @@ typing = 0
 text = {}
 taskNameButton = Button(90, 10, 620, 75, "Name", center=False, size=30)
 categoryButton = Button(90, 90, 620, 75, "Category", center=False, size=30)
+dueDateButton = Button(90, 170, 620, 75, "Due Date (YYYY/MM/DD)", center=False, size=30)
+descriptionButton = Button(90, 250, 620, 75, "Description", center=False, size=30)
+priorityButton = Button(10, 250, 75, 75, "Priority")
+isPriority = False
+saveTaskButton = Button(90, 330, 620, 60, "Save Task", center=True, size=30)
 addTaskButtons = [
     taskNameButton,
-    categoryButton
+    categoryButton,
+    dueDateButton,
+    descriptionButton,
+    saveTaskButton
 ]
-print(taskNameButton)
 
 running = True
 while running:
@@ -140,42 +212,53 @@ while running:
                     tab = "addTask"
                     scrollOffset = 0
                     typing = 0
+                    resetText()
 
                 elif viewTasksButton.rect.collidepoint(event.pos):
                     tab = "viewTasks"
                     scrollOffset = 0
                     typing = 0
+                    resetText()
 
                 elif viewHistoryButton.rect.collidepoint(event.pos):
                     tab = "history"
                     scrollOffset = 0
                     typing = 0
+                    resetText()
 
                 elif tab == "addTask":
-                    for buttonInd in range(len(addTaskButtons)):
+                    for buttonInd in range(len(addTaskButtons[0:4])):
                         if addTaskButtons[buttonInd].rect.collidepoint(event.pos):
                             typing = buttonInd + 1
 
+                    if priorityButton.rect.collidepoint(event.pos):
+                        isPriority = not isPriority
+
+                    elif saveTaskButton.rect.collidepoint(event.pos):
+                        saveTask(text)
+
         if event.type == pygame.KEYDOWN:
             if tab == "addTask":
-                mods = pygame.key.get_mods()
-                uppercase = bool(mods & (pygame.KMOD_SHIFT | pygame.KMOD_CAPS))
+                keyName = event.unicode
 
-                keyName =  pygame.key.name(event.key).lower()
                 if typing not in text:
                     if len(keyName) == 1:
-                        text[typing] = pygame.key.name(event.key)
+                        text[typing] = keyName
+                        addTaskButtons[typing - 1].text = text[typing]
+                        addTaskButtons[typing - 1].alpha = 255
+
                 else:
-                    match keyName:
-                        case 'backspace': 
+                    match event.key:
+                        case pygame.K_BACKSPACE: 
                             text[typing] = text[typing][0:-1]
-                        case 'space': 
+                        case pygame.K_SPACE: 
                             text[typing] += " "
                         case key if len(keyName) != 1:
                             pass
-                        case _: 
-                            char = pygame.key.name(event.key)
-                            text[typing] += char.upper() if uppercase else char
+                        case _:
+                            if event.unicode.isprintable():
+                                text[typing] += event.unicode
+
                     if text[typing] != "":
                         addTaskButtons[typing - 1].text = text[typing]
                         addTaskButtons[typing - 1].alpha = 255
@@ -183,12 +266,12 @@ while running:
                         match typing:
                             case 1: txt = "Name"
                             case 2: txt = "Category"
+                            case 3: txt = "Due Date (YYYY/MM/DD)"
+                            case 4: txt = "Description"
                             case _: txt = "Oops... forgot to implement this one!"
 
                         addTaskButtons[typing - 1].text = txt
                         addTaskButtons[typing - 1].alpha = 128
-
-                print(text) 
 
         if event.type == pygame.MOUSEWHEEL:
             if pygame.Rect(90, 0, 630, 400).collidepoint(pygame.mouse.get_pos()):
@@ -211,14 +294,15 @@ while running:
     for button in switchTabButtons:
         hover(button)
 
-    clip_rect = pygame.Rect(90, 0, 630, 400)
-    screen.set_clip(clip_rect)
-
     if tab == "addTask":
+        hover(priorityButton)
         for button in addTaskButtons:
             hover(button)
 
-    elif tab == "viewTasks":
+    clip_rect = pygame.Rect(90, 0, 630, 400)
+    screen.set_clip(clip_rect)
+
+    if tab == "viewTasks":
         for button in viewTaskButtons.values():
             hover(button, scrollOffset)
 
