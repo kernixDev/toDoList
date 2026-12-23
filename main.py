@@ -169,8 +169,11 @@ def saveTask(text: dict):
 
     tab = "viewTasks"
 
-viewTaskButtons = {}
-historyButtons = {}
+offsetx = 90
+offsety = 10
+historyOffsety = 10
+viewTaskButtons: dict = {}
+historyButtons: dict = {}
 
 def resetButtons():
     global offsetx, offsety, historyOffsety, viewTaskButtons, historyButtons
@@ -223,7 +226,7 @@ switchTabButtons = [
 
 last_delete = 0
 typing = 0
-text = {}
+text: dict = {}
 taskNameButton = Button(90, 10, 620, 75, "Name", center=False, size=30)
 categoryButton = Button(90, 90, 620, 75, "Category", center=False, size=30)
 dueDateButton = Button(90, 170, 620, 75, "Due Date (YYYY/MM/DD)", center=False, size=30)
