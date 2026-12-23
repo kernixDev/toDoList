@@ -3,7 +3,7 @@ import json
 from datetime import datetime
 
 class Button:
-    def __init__(self, x, y, w, h, text=None, category=None, dueDate=None, priority=0, description=None, center=True, size=20):
+    def __init__(self, x, y, w, h, text=None, category=None, dueDate=None, priority=0, description=None, center=True, size=20, overdue=False):
         self.x = x
         self.y = y
         self.w = w
@@ -17,6 +17,7 @@ class Button:
         self.center = center
         self.alpha = 128
         self.description = description
+        self.overdue = overdue
 
     def draw(self, screen, color="#222533", scrollOffset=0):
         rect = self.rect.move(0, -scrollOffset)
@@ -24,6 +25,7 @@ class Button:
         desc = False
 
         textColor = "#EFBF04" if self.priority else "#E5E7EB"
+        
         if self in viewTaskButtons.values() or self in historyButtons.values():
             if color == "#8B7CF6":
                 if self.description != "":
@@ -41,7 +43,8 @@ class Button:
             text_surface.set_alpha(self.alpha)
         screen.blit(text_surface, text_rect)
 
-        dueDate_surface = self.font.render(self.dueDate, True, "#E5E7EB")
+        dueDateColor = "#E5E7EB" if not self.overdue else "#FF0000"
+        dueDate_surface = self.font.render(self.dueDate, True, dueDateColor)
         dueDate_rect = dueDate_surface.get_rect(bottomleft=(rect.left + 10, rect.bottom - 10))
         dueDate_surface.set_alpha(128)
         screen.blit(dueDate_surface, dueDate_rect)
@@ -174,17 +177,22 @@ def loadButtons():
         else:
             category = task['category']
 
+        overdue = False
         if task['dueDate'] != "":
             due_date = datetime.strptime(task['dueDate'], "%Y/%m/%d").date()
-            if due_date > datetime.now().date() and not task['completed']:
+            overdue = due_date <= datetime.now().date()
+            if not overdue and not task['completed']:
                 viewTaskButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"], task["description"])
                 offsety += 75 + 5
+
         else:
             if not task['completed']:
                 viewTaskButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"], task["description"])
                 offsety += 75 + 5
-        if task["completed"]:
-            historyButtons[task["id"]] = Button(offsetx, historyOffsety, 620, 75, task["name"], category, task["dueDate"], task["priority"], task["description"])
+
+        isOverdue = overdue and not task["completed"]
+        if task["completed"] or overdue:
+            historyButtons[task["id"]] = Button(offsetx, historyOffsety, 620, 75, task["name"], category, task["dueDate"], task["priority"], task["description"], overdue=isOverdue)
             historyOffsety += 75 + 5
 
 resetButtons()
@@ -282,7 +290,7 @@ while running:
                         if rect.collidepoint(event.pos):
                             for task in data:
                                 if task["id"] == task_id:
-                                    task["completed"] = 0
+                                    task["completed"] = 0 if task["completed"] == 1 else 1
                                     break
 
                             with open("tasks.json", "w") as f:
@@ -297,36 +305,38 @@ while running:
                 keyName = event.unicode
 
                 if typing not in text:
-                    if len(keyName) == 1:
-                        text[typing] = keyName
-                        addTaskButtons[typing - 1].text = text[typing]
-                        addTaskButtons[typing - 1].alpha = 255
+                    if typing != 0:
+                        if len(keyName) == 1:
+                            text[typing] = keyName
+                            addTaskButtons[typing - 1].text = text[typing]
+                            addTaskButtons[typing - 1].alpha = 255
 
                 else:
-                    match event.key:
-                        case pygame.K_BACKSPACE: 
-                            text[typing] = text[typing][0:-1]
-                        case pygame.K_SPACE: 
-                            text[typing] += " "
-                        case key if len(keyName) != 1:
-                            pass
-                        case _:
-                            if event.unicode.isprintable():
-                                text[typing] += event.unicode
+                    if typing != 0:
+                        match event.key:
+                            case pygame.K_BACKSPACE: 
+                                text[typing] = text[typing][0:-1]
+                            case pygame.K_SPACE: 
+                                text[typing] += " "
+                            case key if len(keyName) != 1:
+                                pass
+                            case _:
+                                if event.unicode.isprintable():
+                                    text[typing] += event.unicode
 
-                    if text[typing] != "":
-                        addTaskButtons[typing - 1].text = text[typing]
-                        addTaskButtons[typing - 1].alpha = 255
-                    else:
-                        match typing:
-                            case 1: txt = "Name"
-                            case 2: txt = "Category"
-                            case 3: txt = "Due Date (YYYY/MM/DD)"
-                            case 4: txt = "Description"
-                            case _: txt = "Oops... forgot to implement this one!"
+                        if text[typing] != "":
+                            addTaskButtons[typing - 1].text = text[typing]
+                            addTaskButtons[typing - 1].alpha = 255
+                        else:
+                            match typing:
+                                case 1: txt = "Name"
+                                case 2: txt = "Category"
+                                case 3: txt = "Due Date (YYYY/MM/DD)"
+                                case 4: txt = "Description"
+                                case _: txt = "Oops... forgot to implement this one!"
 
-                        addTaskButtons[typing - 1].text = txt
-                        addTaskButtons[typing - 1].alpha = 128
+                            addTaskButtons[typing - 1].text = txt
+                            addTaskButtons[typing - 1].alpha = 128
 
         if event.type == pygame.MOUSEWHEEL:
             if pygame.Rect(90, 0, 630, 400).collidepoint(pygame.mouse.get_pos()):
