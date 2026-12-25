@@ -1,6 +1,9 @@
 import pygame
 import json
 from datetime import datetime
+import os
+
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 class Button:
     def __init__(self, x, y, w, h, text=None, category=None, dueDate=None, priority=0, description=None, center=True, size=20, overdue=False):
