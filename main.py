@@ -5,8 +5,23 @@ import os
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
+
 class Button:
-    def __init__(self, x, y, w, h, text=None, category=None, dueDate=None, priority=0, description=None, center=True, size=20, overdue=False):
+    def __init__(
+        self,
+        x,
+        y,
+        w,
+        h,
+        text=None,
+        category=None,
+        dueDate=None,
+        priority=0,
+        description=None,
+        center=True,
+        size=20,
+        overdue=False,
+    ):
         self.x = x
         self.y = y
         self.w = w
@@ -28,7 +43,7 @@ class Button:
         desc = False
 
         textColor = "#EFBF04" if self.priority else "#E5E7EB"
-        
+
         if self in viewTaskButtons.values() or self in historyButtons.values():
             if color == "#8B7CF6":
                 if self.description != "":
@@ -42,7 +57,9 @@ class Button:
         if self.center:
             text_rect = text_surface.get_rect(center=rect.center)
         else:
-            text_rect = text_surface.get_rect(midleft=(rect.left + 10, (rect.top + rect.bottom) / 2))
+            text_rect = text_surface.get_rect(
+                midleft=(rect.left + 10, (rect.top + rect.bottom) / 2)
+            )
             text_surface.set_alpha(self.alpha)
         screen.blit(text_surface, text_rect)
 
@@ -62,29 +79,32 @@ class Button:
 
 
 pygame.init()
-pygame.display.set_caption('Tasks')
+pygame.display.set_caption("Tasks")
 
 scrollOffset = 0
 scrollSpeed = 30
 
 tab = "viewTasks"
 
+
 def load():
     """
     Loads and returns the json content of tasks.json
     """
-    with open('tasks.json', 'r') as f:
+    with open("tasks.json", "r") as f:
         data = json.load(f)
 
     return data
+
 
 try:
     data = load()
 
 except FileNotFoundError:
-    with open('tasks.json', 'w') as f:
+    with open("tasks.json", "w") as f:
         f.write("[\n]")
     data = load()
+
 
 def hover(button, scrollOffset=0):
     """
@@ -93,11 +113,12 @@ def hover(button, scrollOffset=0):
     rect = button.rect.move(0, -scrollOffset)
 
     if button == priorityButton:
-        color = "#00AA00" if isPriority else "#AA0000" 
+        color = "#00AA00" if isPriority else "#AA0000"
     else:
         color = "#8B7CF6" if rect.collidepoint(pygame.mouse.get_pos()) else "#222533"
 
     button.draw(screen, color, scrollOffset)
+
 
 def resetText():
     """
@@ -114,20 +135,20 @@ def resetText():
     isPriority = False
     category = ""
 
-
     for button in addTaskButtons[:4]:
         button.alpha = 128
 
+
 def saveTask(text: dict):
     global offsety, historyOffsety
-    global tab 
+    global tab
 
     try:
         datetime.strptime(text[3], "%Y/%m/%d")
         _dueDate = text[3]
     except:
         _dueDate = ""
-    
+
     try:
         task = {
             "id": max([task["id"] for task in data], default=0) + 1,
@@ -136,33 +157,64 @@ def saveTask(text: dict):
             "dueDate": _dueDate,
             "description": text.get(4, ""),
             "priority": isPriority,
-            "completed": 0
+            "completed": 0,
         }
 
         data.append(task)
 
-        with open('tasks.json', 'w') as f:
+        with open("tasks.json", "w") as f:
             json.dump(data, f, indent=4)
 
-        if task['category'] != "":
+        if task["category"] != "":
             category = f"#{task['category']}"
         else:
             category = ""
 
         load()
 
-        if task['dueDate'] != "":
+        if task["dueDate"] != "":
             try:
-                due_date = datetime.strptime(task['dueDate'], "%Y/%m/%d").date()
+                due_date = datetime.strptime(task["dueDate"], "%Y/%m/%d").date()
                 if due_date <= datetime.now().date():
-                    historyButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"], task["description"], overdue=True)
+                    historyButtons[task["id"]] = Button(
+                        offsetx,
+                        offsety,
+                        620,
+                        75,
+                        task["name"],
+                        category,
+                        task["dueDate"],
+                        task["priority"],
+                        task["description"],
+                        overdue=True,
+                    )
                     historyOffsety += 75 + 5
-            
+
             except:
-                viewTaskButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"], task["description"])
+                viewTaskButtons[task["id"]] = Button(
+                    offsetx,
+                    offsety,
+                    620,
+                    75,
+                    task["name"],
+                    category,
+                    task["dueDate"],
+                    task["priority"],
+                    task["description"],
+                )
                 offsety += 75 + 5
         else:
-            viewTaskButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"], task["description"])
+            viewTaskButtons[task["id"]] = Button(
+                offsetx,
+                offsety,
+                620,
+                75,
+                task["name"],
+                category,
+                task["dueDate"],
+                task["priority"],
+                task["description"],
+            )
             offsety += 75 + 5
 
         resetText()
@@ -172,11 +224,13 @@ def saveTask(text: dict):
 
     tab = "viewTasks"
 
+
 offsetx = 90
 offsety = 10
 historyOffsety = 10
 viewTaskButtons: dict = {}
 historyButtons: dict = {}
+
 
 def resetButtons():
     global offsetx, offsety, historyOffsety, viewTaskButtons, historyButtons
@@ -186,31 +240,64 @@ def resetButtons():
     viewTaskButtons.clear()
     historyButtons.clear()
 
+
 def loadButtons():
     global offsetx, offsety, historyOffsety, viewTaskButtons, historyButtons
     for task in data:
-        if task['category'] != "":
+        if task["category"] != "":
             category = f"#{task['category']}"
         else:
-            category = task['category']
+            category = task["category"]
 
         overdue = False
-        if task['dueDate'] != "":
-            due_date = datetime.strptime(task['dueDate'], "%Y/%m/%d").date()
+        if task["dueDate"] != "":
+            due_date = datetime.strptime(task["dueDate"], "%Y/%m/%d").date()
             overdue = due_date <= datetime.now().date()
-            if not overdue and not task['completed']:
-                viewTaskButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"], task["description"])
+            if not overdue and not task["completed"]:
+                viewTaskButtons[task["id"]] = Button(
+                    offsetx,
+                    offsety,
+                    620,
+                    75,
+                    task["name"],
+                    category,
+                    task["dueDate"],
+                    task["priority"],
+                    task["description"],
+                )
                 offsety += 75 + 5
 
         else:
-            if not task['completed']:
-                viewTaskButtons[task["id"]] = Button(offsetx, offsety, 620, 75, task["name"], category, task["dueDate"], task["priority"], task["description"])
+            if not task["completed"]:
+                viewTaskButtons[task["id"]] = Button(
+                    offsetx,
+                    offsety,
+                    620,
+                    75,
+                    task["name"],
+                    category,
+                    task["dueDate"],
+                    task["priority"],
+                    task["description"],
+                )
                 offsety += 75 + 5
 
         isOverdue = overdue and not task["completed"]
         if task["completed"] or overdue:
-            historyButtons[task["id"]] = Button(offsetx, historyOffsety, 620, 75, task["name"], category, task["dueDate"], task["priority"], task["description"], overdue=isOverdue)
+            historyButtons[task["id"]] = Button(
+                offsetx,
+                historyOffsety,
+                620,
+                75,
+                task["name"],
+                category,
+                task["dueDate"],
+                task["priority"],
+                task["description"],
+                overdue=isOverdue,
+            )
             historyOffsety += 75 + 5
+
 
 resetButtons()
 loadButtons()
@@ -221,11 +308,7 @@ clock = pygame.time.Clock()
 addTaskButton = Button(10, 10, 75, 75, "Add task")
 viewTasksButton = Button(10, 90, 75, 75, "View tasks")
 viewHistoryButton = Button(10, 170, 75, 75, "History")
-switchTabButtons = [
-    addTaskButton, 
-    viewTasksButton, 
-    viewHistoryButton
-]
+switchTabButtons = [addTaskButton, viewTasksButton, viewHistoryButton]
 
 last_delete = 0
 typing = 0
@@ -237,13 +320,7 @@ descriptionButton = Button(90, 250, 620, 75, "Description", center=False, size=3
 priorityButton = Button(10, 250, 75, 75, "Priority")
 isPriority = False
 saveTaskButton = Button(90, 330, 620, 60, "Save Task", center=True, size=30)
-addTaskButtons = [
-    taskNameButton,
-    categoryButton,
-    dueDateButton,
-    descriptionButton,
-    saveTaskButton
-]
+addTaskButtons = [taskNameButton, categoryButton, dueDateButton, descriptionButton, saveTaskButton]
 
 running = True
 while running:
@@ -331,9 +408,9 @@ while running:
                 else:
                     if typing != 0:
                         match event.key:
-                            case pygame.K_BACKSPACE: 
+                            case pygame.K_BACKSPACE:
                                 text[typing] = text[typing][0:-1]
-                            case pygame.K_SPACE: 
+                            case pygame.K_SPACE:
                                 text[typing] += " "
                             case key if len(keyName) != 1:
                                 pass
@@ -346,11 +423,16 @@ while running:
                             addTaskButtons[typing - 1].alpha = 255
                         else:
                             match typing:
-                                case 1: txt = "Name"
-                                case 2: txt = "Category"
-                                case 3: txt = "Due Date (YYYY/MM/DD)"
-                                case 4: txt = "Description"
-                                case _: txt = "Oops... forgot to implement this one!"
+                                case 1:
+                                    txt = "Name"
+                                case 2:
+                                    txt = "Category"
+                                case 3:
+                                    txt = "Due Date (YYYY/MM/DD)"
+                                case 4:
+                                    txt = "Description"
+                                case _:
+                                    txt = "Oops... forgot to implement this one!"
 
                             addTaskButtons[typing - 1].text = txt
                             addTaskButtons[typing - 1].alpha = 128
@@ -391,7 +473,6 @@ while running:
     elif tab == "history":
         for button in historyButtons.values():
             hover(button, scrollOffset)
-
 
     screen.set_clip(None)
     pygame.display.flip()
